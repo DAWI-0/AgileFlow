@@ -1,0 +1,31 @@
+﻿# .NET build files
+**/bin/
+**/obj/
+
+# IDE
+.vs/
+.idea/
+
+# User-specific files
+*.user
+*.suo
+
+# Local configuration and secrets
+**/appsettings.json
+**/appsettings.Development.json
+**/appsettings.Local.json
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Temporary password reset utility
+backend/PasswordResetTool/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
