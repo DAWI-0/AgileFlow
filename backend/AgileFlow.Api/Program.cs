@@ -1,15 +1,17 @@
 
+using AgileFlow.Api.Hubs;
+using AgileFlow.Api.Services;
 using AgileFlow.Application.Interfaces;
 using AgileFlow.Application.Services;
 using AgileFlow.Infrastructure.Persistence;
 using AgileFlow.Infrastructure.Repositories;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
-
 var builder = WebApplication.CreateBuilder(args);
+
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
 var secretKey = jwtSettings["SecretKey"]
@@ -37,10 +39,30 @@ builder.Services.AddAuthentication(options =>
 
         ClockSkew = TimeSpan.FromSeconds(30)
     };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+
+            if (!string.IsNullOrEmpty(accessToken) &&
+                path.StartsWithSegments("/hubs/messages"))
+            {
+                context.Token = accessToken;
+            }
+
+            return Task.CompletedTask;
+        }
+    };
 });
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddSignalR();
+
+builder.Services.AddScoped<IMessageNotifier, SignalRMessageNotifier>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -55,6 +77,7 @@ builder.Services.AddDbContext<AgileFlowDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")
     )
 );
+
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
@@ -74,8 +97,6 @@ builder.Services.AddScoped<IWorkItemService, WorkItemService>();
 builder.Services.AddScoped<IMessageRepository, MessageRepository>();
 builder.Services.AddScoped<IMessageService, MessageService>();
 
-
-
 var app = builder.Build();
 
 app.UseHttpsRedirection();
@@ -84,5 +105,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHub<MessageHub>("/hubs/messages");
 
 app.Run();

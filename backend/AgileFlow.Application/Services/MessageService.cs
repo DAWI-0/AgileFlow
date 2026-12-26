@@ -1,3 +1,4 @@
+
 using AgileFlow.Application.DTOs;
 using AgileFlow.Application.Interfaces;
 using AgileFlow.Domain.Entities;
@@ -7,10 +8,14 @@ namespace AgileFlow.Application.Services;
 public class MessageService : IMessageService
 {
     private readonly IMessageRepository _messageRepository;
+    private readonly IMessageNotifier _messageNotifier;
 
-    public MessageService(IMessageRepository messageRepository)
+    public MessageService(
+        IMessageRepository messageRepository,
+        IMessageNotifier messageNotifier)
     {
         _messageRepository = messageRepository;
+        _messageNotifier = messageNotifier;
     }
 
     public async Task<MessageResponseDto> SendMessageAsync(
@@ -46,7 +51,13 @@ public class MessageService : IMessageService
         await _messageRepository.AddAsync(message);
         await _messageRepository.SaveChangesAsync();
 
-        return MapToDto(message);
+        var response = MapToDto(message);
+
+        await _messageNotifier.NotifyProjectAsync(
+            projectId,
+            response);
+
+        return response;
     }
 
     public async Task<List<MessageResponseDto>> GetMessagesByProjectIdAsync(
