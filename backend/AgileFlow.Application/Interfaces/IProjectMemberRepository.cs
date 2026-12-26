@@ -5,7 +5,7 @@ namespace AgileFlow.Application.Interfaces;
 public interface IProjectMemberRepository
 {
     Task<Guid?> GetProjectCreatorIdAsync(Guid projectId);
-    
+
     Task<bool> ProjectExistsAsync(Guid projectId);
 
     Task<bool> UserExistsAsync(Guid userId);

@@ -171,7 +171,7 @@ modelBuilder.Entity<Sprint>(entity =>
 
 
         // WorkItem
-        
+
 
 
         // Message
