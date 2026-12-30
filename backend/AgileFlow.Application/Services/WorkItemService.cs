@@ -1,5 +1,4 @@
-
-using AgileFlow.Application.DTOs;
+﻿using AgileFlow.Application.DTOs;
 using AgileFlow.Application.Interfaces;
 using AgileFlow.Domain.Entities;
 using AgileFlow.Domain.Enums;
@@ -26,7 +25,6 @@ public class WorkItemService : IWorkItemService
             throw new UnauthorizedAccessException("You are not a member of this project.");
 
         ValidateWorkItemData(dto.Title, dto.Description);
-
         ValidateEnum(dto.Type, "Work item type");
         ValidateEnum(dto.Priority, "Work item priority");
 
@@ -36,8 +34,7 @@ public class WorkItemService : IWorkItemService
                 dto.UserStoryId.Value, projectId);
 
             if (!storyExists)
-                throw new ArgumentException(
-                    "The user story does not belong to this project.");
+                throw new ArgumentException("The user story does not belong to this project.");
         }
 
         if (dto.AssignedToId.HasValue)
@@ -46,8 +43,7 @@ public class WorkItemService : IWorkItemService
                 projectId, dto.AssignedToId.Value);
 
             if (!isMember)
-                throw new ArgumentException(
-                    "The assigned user must be a member of this project.");
+                throw new ArgumentException("The assigned user must be a member of this project.");
         }
 
         var workItem = new WorkItem
@@ -66,7 +62,8 @@ public class WorkItemService : IWorkItemService
         await _repository.AddAsync(workItem);
         await _repository.SaveChangesAsync();
 
-        return MapToDto(workItem);
+        var createdWorkItem = await _repository.GetByIdAsync(workItem.Id);
+        return MapToDto(createdWorkItem ?? workItem);
     }
 
     public async Task<WorkItemResponseDto?> GetWorkItemByIdAsync(
@@ -82,8 +79,7 @@ public class WorkItemService : IWorkItemService
             workItem.ProjectId, requesterId);
 
         if (role == null)
-            throw new UnauthorizedAccessException(
-                "You are not a member of this project.");
+            throw new UnauthorizedAccessException("You are not a member of this project.");
 
         return MapToDto(workItem);
     }
@@ -95,11 +91,16 @@ public class WorkItemService : IWorkItemService
         var role = await _repository.GetProjectRoleAsync(projectId, requesterId);
 
         if (role == null)
-            throw new UnauthorizedAccessException(
-                "You are not a member of this project.");
+            throw new UnauthorizedAccessException("You are not a member of this project.");
 
         var workItems = await _repository.GetAllByProjectIdAsync(projectId);
 
+        return workItems.Select(MapToDto).ToList();
+    }
+
+    public async Task<List<WorkItemResponseDto>> GetMyWorkItemsAsync(Guid requesterId)
+    {
+        var workItems = await _repository.GetMyWorkItemsAsync(requesterId);
         return workItems.Select(MapToDto).ToList();
     }
 
@@ -117,16 +118,13 @@ public class WorkItemService : IWorkItemService
             workItem.ProjectId, requesterId);
 
         if (role == null)
-            throw new UnauthorizedAccessException(
-                "You are not a member of this project.");
+            throw new UnauthorizedAccessException("You are not a member of this project.");
 
-        if (role != ProjectRole.ProductOwner &&
-            role != ProjectRole.ScrumMaster)
+        if (role != ProjectRole.ProductOwner && role != ProjectRole.ScrumMaster)
             throw new UnauthorizedAccessException(
                 "Only Product Owners and Scrum Masters can update work item details.");
 
         ValidateWorkItemData(dto.Title, dto.Description);
-
         ValidateEnum(dto.Type, "Work item type");
         ValidateEnum(dto.Priority, "Work item priority");
 
@@ -136,8 +134,7 @@ public class WorkItemService : IWorkItemService
                 dto.UserStoryId.Value, workItem.ProjectId);
 
             if (!storyExists)
-                throw new ArgumentException(
-                    "The user story does not belong to this project.");
+                throw new ArgumentException("The user story does not belong to this project.");
         }
 
         if (dto.AssignedToId.HasValue)
@@ -146,8 +143,7 @@ public class WorkItemService : IWorkItemService
                 workItem.ProjectId, dto.AssignedToId.Value);
 
             if (!isMember)
-                throw new ArgumentException(
-                    "The assigned user must be a member of this project.");
+                throw new ArgumentException("The assigned user must be a member of this project.");
         }
 
         workItem.Title = dto.Title.Trim();
@@ -176,8 +172,7 @@ public class WorkItemService : IWorkItemService
             workItem.ProjectId, requesterId);
 
         if (role == null)
-            throw new UnauthorizedAccessException(
-                "You are not a member of this project.");
+            throw new UnauthorizedAccessException("You are not a member of this project.");
 
         ValidateEnum(dto.Status, "Work item status");
 
@@ -201,11 +196,9 @@ public class WorkItemService : IWorkItemService
             workItem.ProjectId, requesterId);
 
         if (role == null)
-            throw new UnauthorizedAccessException(
-                "You are not a member of this project.");
+            throw new UnauthorizedAccessException("You are not a member of this project.");
 
-        if (role != ProjectRole.ProductOwner &&
-            role != ProjectRole.ScrumMaster)
+        if (role != ProjectRole.ProductOwner && role != ProjectRole.ScrumMaster)
             throw new UnauthorizedAccessException(
                 "Only Product Owners and Scrum Masters can delete work items.");
 
@@ -215,20 +208,16 @@ public class WorkItemService : IWorkItemService
         return true;
     }
 
-    private static void ValidateWorkItemData(
-        string title,
-        string? description)
+    private static void ValidateWorkItemData(string title, string? description)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Work item title is required.");
 
         if (title.Trim().Length > 300)
-            throw new ArgumentException(
-                "Work item title cannot exceed 300 characters.");
+            throw new ArgumentException("Work item title cannot exceed 300 characters.");
 
         if (description != null && description.Length > 2000)
-            throw new ArgumentException(
-                "Work item description cannot exceed 2000 characters.");
+            throw new ArgumentException("Work item description cannot exceed 2000 characters.");
     }
 
     private static void ValidateEnum<TEnum>(TEnum value, string fieldName)
@@ -249,6 +238,7 @@ public class WorkItemService : IWorkItemService
             Status = workItem.Status,
             Priority = workItem.Priority,
             ProjectId = workItem.ProjectId,
+            ProjectName = workItem.Project?.Name ?? string.Empty,
             UserStoryId = workItem.UserStoryId,
             AssignedToId = workItem.AssignedToId,
             CreatedAt = workItem.CreatedAt

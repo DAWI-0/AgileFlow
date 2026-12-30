@@ -1,5 +1,4 @@
-
-using AgileFlow.Domain.Enums;
+﻿using AgileFlow.Domain.Enums;
 
 namespace AgileFlow.Application.DTOs;
 
@@ -15,6 +14,7 @@ public class WorkItemResponseDto
     public WorkItemPriority Priority { get; set; }
 
     public Guid ProjectId { get; set; }
+    public string ProjectName { get; set; } = string.Empty;
 
     public Guid? UserStoryId { get; set; }
     public Guid? AssignedToId { get; set; }

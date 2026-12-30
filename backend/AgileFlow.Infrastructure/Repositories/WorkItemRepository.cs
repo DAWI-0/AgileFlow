@@ -46,6 +46,15 @@ public class WorkItemRepository : IWorkItemRepository
             .ToListAsync();
     }
 
+    public async Task<List<WorkItem>> GetMyWorkItemsAsync(Guid userId)
+    {
+        return await _context.WorkItems
+            .Include(w => w.Project)
+            .Where(w => w.AssignedToId == userId)
+            .OrderByDescending(w => w.CreatedAt)
+            .ToListAsync();
+    }
+
     public async Task<bool> UserStoryBelongsToProjectAsync(
         Guid userStoryId,
         Guid projectId)

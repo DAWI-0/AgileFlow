@@ -1,4 +1,3 @@
-
 using AgileFlow.Application.DTOs;
 
 namespace AgileFlow.Application.Interfaces;
@@ -16,6 +15,9 @@ public interface IWorkItemService
 
     Task<List<WorkItemResponseDto>> GetWorkItemsByProjectIdAsync(
         Guid projectId,
+        Guid requesterId);
+
+    Task<List<WorkItemResponseDto>> GetMyWorkItemsAsync(
         Guid requesterId);
 
     Task<bool> UpdateWorkItemAsync(

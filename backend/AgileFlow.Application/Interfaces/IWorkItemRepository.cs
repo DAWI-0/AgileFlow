@@ -14,6 +14,8 @@ public interface IWorkItemRepository
 
     Task<List<WorkItem>> GetAllByProjectIdAsync(Guid projectId);
 
+    Task<List<WorkItem>> GetMyWorkItemsAsync(Guid userId);
+
     Task<bool> UserStoryBelongsToProjectAsync(Guid userStoryId, Guid projectId);
 
     Task<bool> UserIsProjectMemberAsync(Guid projectId, Guid userId);

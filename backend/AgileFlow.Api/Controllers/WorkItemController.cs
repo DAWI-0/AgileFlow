@@ -74,6 +74,23 @@ public class WorkItemController : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden);
         }
     }
+    [HttpGet("work-items/my-tasks")]
+public async Task<IActionResult> GetMyWorkItems()
+{
+    try
+    {
+        var requesterId = GetCurrentUserId();
+
+        var result = await _workItemService.GetMyWorkItemsAsync(
+            requesterId);
+
+        return Ok(result);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return StatusCode(StatusCodes.Status403Forbidden);
+    }
+}
 
     [HttpGet("work-items/{workItemId:guid}")]
     public async Task<IActionResult> GetWorkItem(Guid workItemId)
